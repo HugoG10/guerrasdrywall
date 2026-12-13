@@ -54,3 +54,7 @@ The contact page posts to Formspree. After a successful submit, visitors are red
 ## Deploy
 
 Push to `master`. GitHub Pages serves the repo at the custom domain in `CNAME`. HTTPS and DNS are configured on the domain registrar (Namecheap) plus GitHub Pages.
+
+## Sprint Vault
+
+This repository also contains a Roblox experience in [`sprint-vault/`](sprint-vault/). The drywall site above is unchanged. See [`sprint-vault/README.md`](sprint-vault/README.md) for Rojo, monetization IDs, and publishing.
