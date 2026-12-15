@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title><%= title %> · Guerras Drywall</title>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin-assets/admin.css">
+</head>
+<body>
+  <main class="auth">
+    <img src="/images/GDI-LOGO.svg" width="56" height="56" alt="">
+    <h1><%= mode === 'setup' ? 'Create owner login' : 'Log in' %></h1>
+    <p class="muted"><%= mode === 'setup' ? 'This account is the only one that can manage estimates and invoices.' : 'Guerras Drywall business records' %></p>
+    <% if (error) { %><div class="toast toast-error" role="alert"><%= error %></div><% } %>
+    <form class="stack" method="post" action="<%= mode === 'setup' ? '/admin/setup' : '/admin/login' %>">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <% if (mode === 'setup') { %>
+        <label>Your name <input name="name" required autocomplete="name"></label>
+      <% } %>
+      <label>Email <input type="email" name="email" required autocomplete="username"></label>
+      <label>Password <input type="password" name="password" required minlength="12" autocomplete="<%= mode === 'setup' ? 'new-password' : 'current-password' %>"></label>
+      <% if (mode === 'setup') { %><p class="muted">Use at least 12 characters. Store this password somewhere you control.</p><% } %>
+      <button class="btn" type="submit"><%= mode === 'setup' ? 'Create login' : 'Log in' %></button>
+    </form>
+  </main>
+</body>
+</html>

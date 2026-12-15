@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title><%= title %> · Guerras Drywall</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin-assets/admin.css">
+  <link rel="icon" href="/images/GDI-LOGO.svg">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <input id="nav-toggle" class="nav-toggle" type="checkbox" aria-hidden="true">
+  <div class="shell">
+    <label class="nav-backdrop" for="nav-toggle">Close menu</label>
+    <aside class="sidebar">
+      <a class="brand" href="/admin"><img src="/images/GDI-LOGO.svg" width="42" height="42" alt=""> Guerras Drywall</a>
+      <nav aria-label="Admin">
+        <% const groups = [
+          ['Work', [
+            ['dashboard', '/admin', 'Dashboard'],
+            ['estimates', '/admin/estimates', 'Estimates'],
+            ['invoices', '/admin/invoices', 'Invoices'],
+            ['customers', '/admin/customers', 'Customers']
+          ]],
+          ['Books', [
+            ['services', '/admin/services', 'Products and services'],
+            ['payments', '/admin/payments', 'Payments'],
+            ['reports', '/admin/reports', 'Reports']
+          ]],
+          ['Office', [
+            ['import', '/admin/import', 'Import and export'],
+            ['settings', '/admin/settings', 'Settings']
+          ]]
+        ]; %>
+        <% groups.forEach(function (group) { %>
+          <p class="nav-label"><%= group[0] %></p>
+          <% group[1].forEach(function (link) { %>
+            <a href="<%= link[1] %>" class="<%= nav === link[0] ? 'active' : '' %>" <%= nav === link[0] ? 'aria-current="page"' : '' %>><%= link[2] %></a>
+          <% }) %>
+        <% }) %>
+      </nav>
+      <form class="logout" method="post" action="/admin/logout">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit">Log out</button>
+      </form>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <label class="btn ghost menu" for="nav-toggle">Menu</label>
+        <span class="who"><%= currentUser.name %></span>
+        <div class="top-actions">
+          <a class="btn" href="/admin/invoices/new">Invoice</a>
+          <a class="btn secondary" href="/admin/estimates/new">Estimate</a>
+          <a class="btn ghost" href="/admin/customers/new">Customer</a>
+        </div>
+      </header>
+      <main id="main" class="content">
+        <% if (toast) { %><div class="toast toast-<%= toast.type %>" role="status"><%= toast.message %></div><% } %>

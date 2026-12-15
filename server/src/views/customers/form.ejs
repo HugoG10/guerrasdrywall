@@ -1,0 +1,22 @@
+<%- include('../partials/open') %>
+<div class="page-head"><h1><%= title %></h1></div>
+<% if (error) { %><div class="toast toast-error" role="alert"><%= error %></div><% } %>
+<form class="card stack" method="post" action="<%= customer.id ? '/admin/customers/' + customer.id : '/admin/customers' %>">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="fields">
+    <label>First name <input name="first_name" value="<%= customer.first_name || '' %>"></label>
+    <label>Last name <input name="last_name" value="<%= customer.last_name || '' %>"></label>
+    <label class="full">Company <input name="company_name" value="<%= customer.company_name || '' %>"></label>
+    <label>Email <input type="email" name="email" value="<%= customer.email || '' %>"></label>
+    <label>Phone <input name="phone" value="<%= customer.phone || '' %>"></label>
+    <label class="full">Billing address <input name="billing_line1" value="<%= customer.billing_line1 || '' %>"></label>
+    <label class="full">Address line 2 <input name="billing_line2" value="<%= customer.billing_line2 || '' %>"></label>
+    <label>City <input name="billing_city" value="<%= customer.billing_city || '' %>"></label>
+    <label>State <input name="billing_state" value="<%= customer.billing_state || '' %>"></label>
+    <label>Postal code <input name="billing_postal" value="<%= customer.billing_postal || '' %>"></label>
+    <label>Country <input name="billing_country" maxlength="2" value="<%= customer.billing_country || 'US' %>"></label>
+    <label class="full">Internal notes <textarea name="notes"><%= customer.notes || '' %></textarea></label>
+  </div>
+  <button class="btn" type="submit">Save customer</button>
+</form>
+<%- include('../partials/close') %>

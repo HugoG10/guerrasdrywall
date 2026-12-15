@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title><%= title %> · Guerras Drywall</title>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin-assets/admin.css">
+</head>
+<body>
+  <main class="public">
+    <header class="doc-top">
+      <img src="/images/GDI-LOGO.svg" width="56" height="56" alt="">
+      <div>
+        <strong><%= settings.company_name %></strong>
+        <p class="muted"><%= settings.phone %> · <%= settings.email %></p>
+      </div>
+    </header>
+    <% if (error) { %><div class="toast toast-error" role="alert"><%= error %></div><% } %>
+    <%- include('../partials/sheet') %>
+    <p class="actions no-print">
+      <a class="btn" href="/d/<%= doc.public_token %>/pdf">Download PDF</a>
+      <button class="btn ghost" type="button" data-print>Print</button>
+    </p>
+    <% const customerFiles = (attachments || []).filter(function (file) { return file.visibility === 'customer'; }); %>
+    <% if (customerFiles.length) { %>
+      <h2>Files</h2>
+      <ul><% customerFiles.forEach(function (file) { %><li><a href="/d/<%= doc.public_token %>/files/<%= file.id %>"><%= file.original_name %></a></li><% }) %></ul>
+    <% } %>
+    <% if (kind === 'estimate' && ['sent','viewed'].includes(effectiveStatus)) { %>
+      <form class="card stack" method="post" action="/d/<%= doc.public_token %>/accept">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <h2>Accept estimate</h2>
+        <label>Your name <input name="name" required autocomplete="name"></label>
+        <label class="check"><input type="checkbox" name="acknowledge" required> <%= acceptanceText %></label>
+        <button class="btn" type="submit">Accept estimate</button>
+      </form>
+    <% } %>
+    <% if (kind === 'estimate' && ['sent','viewed','expired'].includes(effectiveStatus)) { %>
+      <form class="card stack" method="post" action="/d/<%= doc.public_token %>/decline">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label>Decline reason, optional <textarea name="reason"></textarea></label>
+        <button class="btn ghost" type="submit">Decline estimate</button>
+      </form>
+    <% } %>
+    <% if (kind === 'estimate' && doc.status === 'accepted') { %>
+      <p>Accepted by <%= doc.accepted_by_name %> on <%= formatWhen(doc.accepted_at, settings.timezone) %>.</p>
+    <% } %>
+    <% if (kind === 'invoice' && doc.status !== 'void') { %>
+      <p>Outstanding balance <strong><%= formatMoney(doc.balance_cents, doc.currency) %></strong></p>
+    <% } %>
+    <% if (doc.status === 'void') { %><p>This invoice is void.</p><% } %>
+  </main>
+  <script src="/admin-assets/admin.js"></script>
+</body>
+</html>

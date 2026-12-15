@@ -1,0 +1,33 @@
+<%- include('../partials/open') %>
+<div class="page-head">
+  <div>
+    <h1>Customers</h1>
+    <p class="muted">Archived customers stay on old invoices. They drop off new documents.</p>
+  </div>
+  <a class="btn" href="/admin/customers/new">New customer</a>
+</div>
+<form class="filters" method="get">
+  <label>Search <input name="q" value="<%= q %>" placeholder="Name, company, email, phone"></label>
+  <label class="check"><input type="checkbox" name="archived" value="1" <%= showArchived ? 'checked' : '' %>> Include archived</label>
+  <button class="btn secondary" type="submit">Search</button>
+</form>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Customer</th><th>Contact</th><th>Outstanding</th></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr><td colspan="3" class="empty">No customers yet. Add the first one when you are ready to write an estimate.</td></tr><% } %>
+      <% rows.forEach(function (row) { %>
+        <tr>
+          <td><a href="/admin/customers/<%= row.id %>"><%= customerName(row) %></a><% if (row.archived_at) { %> <span class="pill">Archived</span><% } %></td>
+          <td><%= row.email %><% if (row.phone) { %><br><%= row.phone %><% } %></td>
+          <td class="money"><%= formatMoney(row.outstanding_cents) %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<p class="actions">
+  <% if (page > 1) { %><a href="?q=<%= encodeURIComponent(q) %>&archived=<%= showArchived ? '1' : '' %>&page=<%= page - 1 %>">Previous</a><% } %>
+  <% if (hasNext) { %><a href="?q=<%= encodeURIComponent(q) %>&archived=<%= showArchived ? '1' : '' %>&page=<%= page + 1 %>">Next</a><% } %>
+</p>
+<%- include('../partials/close') %>

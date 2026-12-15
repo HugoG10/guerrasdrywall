@@ -1,0 +1,58 @@
+<%- include('partials/open') %>
+<div class="page-head">
+  <div>
+    <h1>Reports</h1>
+    <p class="muted">Invoiced is billed. Collected is money recorded as received. They are not the same number.</p>
+  </div>
+</div>
+<form class="filters" method="get">
+  <label>From <input type="date" name="from" value="<%= from %>"></label>
+  <label>To <input type="date" name="to" value="<%= to %>"></label>
+  <button class="btn secondary" type="submit">Update</button>
+</form>
+<section class="grid">
+  <article class="stat"><span class="muted">Invoiced</span><strong><%= formatMoney(invoiced.invoiced) %></strong><span class="muted"><%= invoiced.count %> invoices</span></article>
+  <article class="stat"><span class="muted">Collected</span><strong><%= formatMoney(collected) %></strong></article>
+  <article class="stat"><span class="muted">Estimate conversion</span><strong><%= conversion == null ? '—' : conversion + '%' %></strong><span class="muted"><%= wonEstimates %> of <%= sentEstimates %> sent</span></article>
+  <article class="stat"><span class="muted">Tax recorded</span><strong><%= formatMoney(tax) %></strong><span class="muted">Not a tax filing</span></article>
+</section>
+<article class="card" style="margin-top:1rem">
+  <h2>Accounts receivable</h2>
+  <p>Current <%= formatMoney(aging.current) %> · 1–30 <%= formatMoney(aging.d30) %> · 31–60 <%= formatMoney(aging.d60) %> · 61–90 <%= formatMoney(aging.d90) %> · Over 90 <%= formatMoney(aging.d90plus) %></p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Invoice</th><th>Due</th><th>Balance</th></tr></thead>
+      <tbody>
+        <% if (!openInvoices.length) { %><tr><td colspan="3" class="empty">No open balances.</td></tr><% } %>
+        <% openInvoices.forEach(function (row) { %>
+          <tr>
+            <td><a href="/admin/invoices/<%= row.id %>"><%= row.number %></a></td>
+            <td><%= formatDate(row.due_date) %></td>
+            <td class="money"><%= formatMoney(row.balance_cents) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</article>
+<div class="split" style="margin-top:1rem">
+  <article class="card">
+    <h2>Sales by customer</h2>
+    <p class="muted">Invoiced and collected in this date range.</p>
+    <% if (!customers.length) { %><p class="empty">No invoices in this range.</p><% } %>
+    <ul><% customers.forEach(function (row) { %><li><%= customerName(row) %> · invoiced <%= formatMoney(row.invoiced) %> · collected <%= formatMoney(row.collected) %></li><% }) %></ul>
+  </article>
+  <article class="card">
+    <h2>Sales by service</h2>
+    <p class="muted">This is invoiced line totals, not cash collected.</p>
+    <% if (!services.length) { %><p class="empty">No service lines in this range.</p><% } %>
+    <ul><% services.forEach(function (row) { %><li><%= row.name %> · <%= formatMoney(row.invoiced) %></li><% }) %></ul>
+  </article>
+</div>
+<p class="actions">
+  <a href="/admin/reports/export.csv?report=invoices&from=<%= from %>&to=<%= to %>">Invoices CSV</a>
+  <a href="/admin/reports/export.csv?report=payments&from=<%= from %>&to=<%= to %>">Payments CSV</a>
+  <a href="/admin/reports/export.csv?report=customers&from=<%= from %>&to=<%= to %>">Customers CSV</a>
+  <a href="/admin/reports/export.csv?report=services&from=<%= from %>&to=<%= to %>">Services CSV</a>
+</p>
+<%- include('partials/close') %>

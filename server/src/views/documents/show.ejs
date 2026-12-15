@@ -1,0 +1,152 @@
+<%- include('../partials/open') %>
+<div class="page-head">
+  <div>
+    <h1><%= doc.number %></h1>
+    <p class="muted"><% const snap = doc.customer_snapshot || {}; %><%= customerName({ first_name: snap.firstName, last_name: snap.lastName, company_name: snap.company }) %></p>
+  </div>
+  <div class="actions no-print">
+    <a class="btn" href="/admin/<%= kind %>s/<%= doc.id %>/pdf" target="_blank" rel="noopener">Preview PDF</a>
+    <a class="btn secondary" href="/admin/<%= kind %>s/<%= doc.id %>/pdf?download=1">Download</a>
+    <button class="btn ghost" type="button" data-print>Print</button>
+    <% if (kind === 'estimate' || !['paid','void'].includes(doc.status)) { %>
+      <% if (!(kind === 'estimate' && ['accepted','declined','converted'].includes(doc.status))) { %>
+        <a class="btn ghost" href="/admin/<%= kind %>s/<%= doc.id %>/edit">Edit</a>
+      <% } %>
+    <% } %>
+  </div>
+</div>
+<% if (doc.status === 'draft') { %><div class="banner">This is a draft. The customer link stays hidden until you activate it.</div><% } %>
+<% if (doc.link_disabled_at) { %><div class="banner">The customer link is turned off.</div><% } %>
+<div class="no-print card stack">
+  <label>Customer link <input id="public-link" readonly value="<%= publicUrl %>"></label>
+  <div class="actions">
+    <button class="btn ghost" type="button" data-copy="public-link">Copy link</button>
+    <% if (doc.status === 'draft' || doc.link_disabled_at) { %>
+      <form method="post" action="/admin/<%= kind %>s/<%= doc.id %>/mark-sent"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn" type="submit">Activate link</button></form>
+    <% } %>
+    <% if (!doc.link_disabled_at && doc.status !== 'draft') { %>
+      <form method="post" action="/admin/<%= kind %>s/<%= doc.id %>/link"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="mode" value="disable"><button class="btn ghost" type="submit">Turn link off</button></form>
+    <% } %>
+    <form method="post" action="/admin/<%= kind %>s/<%= doc.id %>/link" data-confirm="The current link will stop working."><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="mode" value="rotate"><button class="btn ghost" type="submit">New link</button></form>
+  </div>
+  <% if (emailReady) { %>
+    <form class="stack" method="post" action="/admin/<%= kind %>s/<%= doc.id %>/email">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label>Send to <input type="email" name="to" required value="<%= doc.customer_snapshot.email || '' %>"></label>
+      <label>Message <textarea name="message">Here is <%= kind %> <%= doc.number %>.</textarea></label>
+      <button class="btn" type="submit">Send email with PDF</button>
+    </form>
+  <% } else { %>
+    <p class="muted">Email is not configured. Copy the link or download the PDF. Add Resend or SMTP in the server environment when you want to send from here.</p>
+  <% } %>
+</div>
+<%- include('../partials/sheet', { effectiveStatus: effectiveStatus, payments: payments, publicView: false }) %>
+  <% items.forEach(function (item) { if (item.show_costs) { %>
+    <p class="muted">Private cost on <%= item.name %>: labor <%= item.labor_cost_cents == null ? 'not set' : formatMoney(item.labor_cost_cents) %>, material <%= item.material_cost_cents == null ? 'not set' : formatMoney(item.material_cost_cents) %>.</p>
+  <% } }) %>
+<section class="no-print split" style="margin-top:1rem">
+  <article class="card">
+    <h2>Internal notes</h2>
+    <form method="post" action="/admin/<%= kind %>s/<%= doc.id %>/notes">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <textarea name="internal_notes"><%= doc.internal_notes || '' %></textarea>
+      <button class="btn secondary" type="submit">Save notes</button>
+    </form>
+    <% if (doc.status === 'draft') { %>
+      <form method="post" action="/admin/<%= kind %>s/<%= doc.id %>/delete" data-confirm="Delete this draft? Issued documents are voided instead of deleted.">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn danger" type="submit">Delete draft</button>
+      </form>
+    <% } %>
+  </article>
+  <article class="card">
+    <% if (kind === 'estimate') { %>
+      <h2>Next step</h2>
+      <form method="post" action="/admin/estimates/<%= doc.id %>/duplicate"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn ghost" type="submit">Duplicate</button></form>
+      <% if (['accepted','converted'].includes(doc.status)) { %>
+        <form class="stack" method="post" action="/admin/estimates/<%= doc.id %>/convert">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="idempotency_key" value="<%= idempotencyKey %>">
+          <label>Invoice type
+            <select name="billing_type">
+              <option value="standard">Standard</option>
+              <option value="deposit">Deposit</option>
+              <option value="progress">Progress</option>
+              <option value="change_order">Change order</option>
+              <option value="final">Final</option>
+            </select>
+          </label>
+          <button class="btn" type="submit">Create invoice</button>
+        </form>
+        <p class="muted">This copies the estimate into a draft invoice. Review prices before you send it. Another invoice from the same estimate does not subtract earlier bills automatically. Add a deduction line if you need that.</p>
+      <% } else { %>
+        <p class="muted">The customer accepts the estimate from their link. You can turn it into an invoice after that.</p>
+      <% } %>
+      <% if (relatedInvoices.length) { %>
+        <h3>Invoices from this estimate</h3>
+        <ul><% relatedInvoices.forEach(function (row) { %><li><a href="/admin/invoices/<%= row.id %>"><%= row.number %></a> · <%= billingLabel(row.billing_type) %> · balance <%= formatMoney(row.balance_cents) %></li><% }) %></ul>
+      <% } %>
+      <% if (doc.accepted_by_name) { %><p>Accepted by <%= doc.accepted_by_name %> on <%= formatWhen(doc.accepted_at, settings.timezone) %>.</p><% } %>
+    <% } else { %>
+      <h2>Record payment</h2>
+      <% if (['void','draft','paid'].includes(doc.status) || doc.balance_cents <= 0) { %>
+        <p class="muted">Payments are recorded on open invoices.</p>
+      <% } else { %>
+        <form class="stack" method="post" action="/admin/invoices/<%= doc.id %>/payments">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label>Amount <input name="amount" inputmode="decimal" required></label>
+          <label>Date <input type="date" name="paid_on" required value="<%= today %>"></label>
+          <label>Method
+            <select name="method"><option>cash</option><option>check</option><option>zelle</option><option>ach</option><option>credit_card</option><option>other</option></select>
+          </label>
+          <label>Type
+            <select name="entry_type"><option value="payment">Payment</option><option value="refund">Refund</option></select>
+          </label>
+          <label>Reference <input name="reference"></label>
+          <label>Notes <textarea name="notes"></textarea></label>
+          <button class="btn" type="submit">Save payment</button>
+        </form>
+      <% } %>
+      <% if (!['void','draft'].includes(doc.status) && doc.amount_paid_cents === 0) { %>
+        <form method="post" action="/admin/invoices/<%= doc.id %>/void" data-confirm="Void this invoice? It stays in your history.">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label>Reason <input name="reason"></label>
+          <button class="btn danger" type="submit">Void invoice</button>
+        </form>
+      <% } %>
+    <% } %>
+  </article>
+</section>
+<section class="no-print card" style="margin-top:1rem">
+  <h2>Files</h2>
+  <ul>
+    <% attachments.forEach(function (file) { %>
+      <li><a href="/admin/<%= kind %>s/<%= doc.id %>/attachments/<%= file.id %>"><%= file.original_name %></a> · <%= file.visibility %></li>
+    <% }) %>
+  </ul>
+  <form method="post" action="/admin/<%= kind %>s/<%= doc.id %>/attachments" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label>File <input type="file" name="file" required accept="image/png,image/jpeg,image/webp,application/pdf"></label>
+    <label>Who can see it
+      <select name="visibility"><option value="internal">Office only</option><option value="customer">Customer link</option></select>
+    </label>
+    <button class="btn secondary" type="submit">Add file</button>
+  </form>
+</section>
+<section class="no-print card" style="margin-top:1rem">
+  <h2>History</h2>
+  <ul>
+    <% versions.forEach(function (row) { %>
+      <li><a href="/admin/<%= kind %>s/<%= doc.id %>/versions/<%= row.version %>">Version <%= row.version %></a> · <%= formatWhen(row.created_at, settings.timezone) %></li>
+    <% }) %>
+  </ul>
+  <% if (emails.length) { %>
+    <h3>Email</h3>
+    <ul>
+      <% emails.forEach(function (mail) { %>
+        <li><%= formatWhen(mail.created_at, settings.timezone) %> · <%= mail.to_address %> · <%= mail.status %><% if (mail.error) { %> · <%= mail.error %><% } %></li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+<%- include('../partials/close') %>

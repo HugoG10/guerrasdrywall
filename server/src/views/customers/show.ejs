@@ -1,0 +1,102 @@
+<%- include('../partials/open') %>
+<div class="page-head">
+  <div>
+    <h1><%= customerName(customer) %></h1>
+    <p class="muted">Outstanding balance <%= formatMoney(outstanding) %></p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/admin/estimates/new?customer=<%= customer.id %>">Estimate</a>
+    <a class="btn secondary" href="/admin/invoices/new?customer=<%= customer.id %>">Invoice</a>
+    <a class="btn ghost" href="/admin/customers/<%= customer.id %>/edit">Edit</a>
+  </div>
+</div>
+<section class="split">
+  <article class="card">
+    <h2>Billing</h2>
+    <p><%= customer.email %><% if (customer.phone) { %><br><%= customer.phone %><% } %></p>
+    <% addressLines(customer).forEach(function (line) { %><p><%= line %></p><% }) %>
+    <% if (customer.notes) { %><h3>Internal notes</h3><p><%= customer.notes %></p><% } %>
+  </article>
+  <article class="card">
+    <h2>Job sites</h2>
+    <% if (!sites.length) { %><p class="muted">No job sites yet. Billing address is used until you add one.</p><% } %>
+    <ul>
+      <% sites.forEach(function (site) { %>
+        <li>
+          <strong><%= site.label || site.line1 %></strong>
+          <% addressLines({ line1: site.line1, line2: site.line2, city: site.city, state: site.state, postal: site.postal_code }).forEach(function (line) { %><br><%= line %><% }) %>
+          <form method="post" action="/admin/customers/<%= customer.id %>/job-sites/<%= site.id %>/archive" data-confirm="Archive this job site?">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="linkish" type="submit">Archive</button>
+          </form>
+        </li>
+      <% }) %>
+    </ul>
+    <form class="stack" method="post" action="/admin/customers/<%= customer.id %>/job-sites">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label>Label <input name="label" placeholder="Kitchen remodel"></label>
+      <label>Street <input name="line1" required></label>
+      <label>Line 2 <input name="line2"></label>
+      <label>City <input name="city"></label>
+      <label>State <input name="state"></label>
+      <label>Postal code <input name="postal_code"></label>
+      <button class="btn secondary" type="submit">Add job site</button>
+    </form>
+  </article>
+</section>
+<article class="card" style="margin-top:1rem">
+  <h2>Estimates</h2>
+  <% if (!estimates.length) { %><p class="empty">No estimates for this customer.</p><% } else { %>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Number</th><th>Project</th><th>Date</th><th>Status</th><th>Total</th></tr></thead>
+      <tbody>
+        <% estimates.forEach(function (row) { %>
+          <tr>
+            <td><a href="/admin/estimates/<%= row.id %>"><%= row.number %></a></td>
+            <td><%= row.project_name %></td>
+            <td><%= formatDate(row.estimate_date) %></td>
+            <td><span class="pill pill-<%= row.status %>"><%= estimateLabel(row.status) %></span></td>
+            <td class="money"><%= formatMoney(row.total_cents) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+  <% } %>
+</article>
+<article class="card" style="margin-top:1rem">
+  <h2>Invoices</h2>
+  <% if (!invoices.length) { %><p class="empty">No invoices for this customer.</p><% } else { %>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Number</th><th>Project</th><th>Due</th><th>Status</th><th>Balance</th></tr></thead>
+      <tbody>
+        <% invoices.forEach(function (row) { %>
+          <tr>
+            <td><a href="/admin/invoices/<%= row.id %>"><%= row.number %></a></td>
+            <td><%= row.project_name %></td>
+            <td><%= formatDate(row.due_date) %></td>
+            <td><span class="pill pill-<%= row.status %>"><%= invoiceLabel(row.status) %></span></td>
+            <td class="money"><%= formatMoney(row.balance_cents) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+  <% } %>
+</article>
+<article class="card" style="margin-top:1rem">
+  <h2>Payments</h2>
+  <% if (!payments.length) { %><p class="empty">No payments recorded.</p><% } else { %>
+    <ul>
+      <% payments.forEach(function (payment) { %>
+        <li><%= formatDate(payment.paid_on) %> · <a href="/admin/invoices/<%= payment.invoice_id %>"><%= payment.number %></a> · <%= methodLabel(payment.method) %> · <%= formatMoney(payment.amount_cents) %><% if (payment.reference) { %> · <%= payment.reference %><% } %></li>
+      <% }) %>
+    </ul>
+  <% } %>
+</article>
+<div class="actions" style="margin-top:1rem">
+  <% if (customer.archived_at) { %>
+    <form method="post" action="/admin/customers/<%= customer.id %>/restore"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn secondary" type="submit">Restore</button></form>
+  <% } else { %>
+    <form method="post" action="/admin/customers/<%= customer.id %>/archive" data-confirm="Archive this customer? Their invoices stay in your records."><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn ghost" type="submit">Archive</button></form>
+  <% } %>
+</div>
+<%- include('../partials/close') %>

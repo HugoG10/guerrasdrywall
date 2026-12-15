@@ -1,0 +1,32 @@
+<%- include('../partials/open') %>
+<div class="page-head"><h1>Record payment</h1></div>
+<% if (error) { %><div class="toast toast-error" role="alert"><%= error %></div><% } %>
+<% if (!invoices.length) { %><p class="empty">There are no open invoices.</p><% } else { %>
+<form class="card stack" method="post" action="/admin/payments">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <label>Invoice
+    <select name="invoice_id" required>
+      <% invoices.forEach(function (invoice) { %>
+        <option value="<%= invoice.id %>" <%= String(form.invoice_id || '') === String(invoice.id) ? 'selected' : '' %>><%= invoice.number %> · <%= customerName(invoice) %> · balance <%= formatMoney(invoice.balance_cents) %></option>
+      <% }) %>
+    </select>
+  </label>
+  <label>Amount <input name="amount" inputmode="decimal" required value="<%= form.amount || '' %>"></label>
+  <label>Date <input type="date" name="paid_on" required value="<%= form.paid_on || today %>"></label>
+  <label>Method
+    <select name="method">
+      <% methods.forEach(function (method) { %><option value="<%= method %>" <%= form.method === method ? 'selected' : '' %>><%= methodLabel(method) %></option><% }) %>
+    </select>
+  </label>
+  <label>Type
+    <select name="entry_type">
+      <option value="payment" <%= form.entry_type === 'refund' ? '' : 'selected' %>>Payment</option>
+      <option value="refund" <%= form.entry_type === 'refund' ? 'selected' : '' %>>Refund</option>
+    </select>
+  </label>
+  <label>Reference <input name="reference" value="<%= form.reference || '' %>"></label>
+  <label>Notes <textarea name="notes"><%= form.notes || '' %></textarea></label>
+  <button class="btn" type="submit">Save</button>
+</form>
+<% } %>
+<%- include('../partials/close') %>

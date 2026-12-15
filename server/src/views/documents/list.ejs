@@ -1,0 +1,51 @@
+<%- include('../partials/open') %>
+<% const noun = kind === 'estimate' ? 'Estimates' : 'Invoices'; %>
+<% const statuses = kind === 'estimate'
+  ? ['draft','sent','viewed','accepted','declined','expired','converted']
+  : ['draft','sent','viewed','partially_paid','paid','overdue','overdue_partial','void']; %>
+<div class="page-head">
+  <div>
+    <h1><%= noun %></h1>
+  </div>
+  <a class="btn" href="/admin/<%= kind %>s/new">New <%= kind %></a>
+</div>
+<form class="filters" method="get">
+  <label>Search <input name="q" value="<%= q %>"></label>
+  <label>Status
+    <select name="status">
+      <option value="">All</option>
+      <% statuses.forEach(function (item) { %>
+        <option value="<%= item %>" <%= status === item ? 'selected' : '' %>><%= kind === 'estimate' ? estimateLabel(item) : invoiceLabel(item) %></option>
+      <% }) %>
+    </select>
+  </label>
+  <button class="btn secondary" type="submit">Filter</button>
+</form>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Number</th><th>Customer</th><th>Project</th><th>Date</th><th>Status</th>
+        <th><%= kind === 'invoice' ? 'Balance' : 'Total' %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if (!rows.length) { %><tr><td colspan="6" class="empty">No <%= noun.toLowerCase() %> match this view.</td></tr><% } %>
+      <% rows.forEach(function (row) { %>
+        <tr>
+          <td><a href="/admin/<%= kind %>s/<%= row.id %>"><%= row.number %></a></td>
+          <td><%= customerName(row) %></td>
+          <td><%= row.project_name %></td>
+          <td><%= formatDate(kind === 'estimate' ? row.estimate_date : row.invoice_date) %></td>
+          <td><span class="pill pill-<%= row.effective_status %>"><%= kind === 'estimate' ? estimateLabel(row.effective_status) : invoiceLabel(row.effective_status) %></span></td>
+          <td class="money"><%= formatMoney(kind === 'invoice' ? row.balance_cents : row.total_cents) %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<p class="actions">
+  <% if (page > 1) { %><a href="?q=<%= encodeURIComponent(q) %>&status=<%= status %>&page=<%= page - 1 %>">Previous</a><% } %>
+  <% if (hasNext) { %><a href="?q=<%= encodeURIComponent(q) %>&status=<%= status %>&page=<%= page + 1 %>">Next</a><% } %>
+</p>
+<%- include('../partials/close') %>

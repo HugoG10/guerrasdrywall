@@ -1,0 +1,28 @@
+<%- include('../partials/open') %>
+<div class="page-head">
+  <div><h1>Payments</h1><p class="muted">These are payments you recorded. Card numbers are never stored.</p></div>
+  <a class="btn" href="/admin/payments/new">Record payment</a>
+</div>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Date</th><th>Invoice</th><th>Customer</th><th>Method</th><th>Amount</th><th>Reference</th></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr><td colspan="6" class="empty">No payments yet.</td></tr><% } %>
+      <% rows.forEach(function (row) { %>
+        <tr>
+          <td><%= formatDate(row.paid_on) %></td>
+          <td><a href="/admin/invoices/<%= row.invoice_id %>"><%= row.number %></a></td>
+          <td><%= customerName(row) %></td>
+          <td><%= methodLabel(row.method) %></td>
+          <td class="money"><%= formatMoney(row.amount_cents) %></td>
+          <td><%= row.reference %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<p class="actions">
+  <% if (page > 1) { %><a href="?page=<%= page - 1 %>">Previous</a><% } %>
+  <% if (hasNext) { %><a href="?page=<%= page + 1 %>">Next</a><% } %>
+</p>
+<%- include('../partials/close') %>

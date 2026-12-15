@@ -1,0 +1,8 @@
+<%- include('../partials/open') %>
+<div class="page-head"><h1><%= title %></h1></div>
+<article class="card">
+  <p class="muted">Saved <%= formatWhen(version.created_at, settings.timezone) %>. This is a record of the document at that version.</p>
+  <pre><%= JSON.stringify(version.snapshot, null, 2) %></pre>
+</article>
+<p><a href="/admin/<%= kind %>s/<%= version.doc_id %>">Back to document</a></p>
+<%- include('../partials/close') %>
