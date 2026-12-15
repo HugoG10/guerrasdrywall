@@ -1,0 +1,72 @@
+<%- include('partials/open') %>
+<div class="page-head">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="muted">Money collected is what customers have paid. Invoiced is what you have billed.</p>
+  </div>
+</div>
+<section class="grid">
+  <article class="stat"><span class="muted">Collected, all time</span><strong><%= formatMoney(collected) %></strong></article>
+  <article class="stat"><span class="muted">Collected this month</span><strong><%= formatMoney(monthCollected) %></strong></article>
+  <article class="stat"><span class="muted">Invoiced this month</span><strong><%= formatMoney(monthInvoiced) %></strong></article>
+  <article class="stat"><span class="muted">Outstanding</span><strong><%= formatMoney(outstanding.total) %></strong><span><%= outstanding.count %> open</span></article>
+  <article class="stat <%= overdue.count ? 'stat-alert' : '' %>"><span class="muted">Overdue</span><strong><%= formatMoney(overdue.total) %></strong><span><%= overdue.count %> invoices</span></article>
+  <article class="stat"><span class="muted">Estimates waiting</span><strong><%= pending %></strong></article>
+  <article class="stat"><span class="muted">Accepted estimates</span><strong><%= accepted %></strong></article>
+  <article class="stat"><span class="muted">Draft estimates</span><strong><%= drafts %></strong></article>
+</section>
+<section class="split block">
+  <article class="card">
+    <h2>Payments received</h2>
+    <div class="chart" aria-label="Payments received by month">
+      <% months.forEach(function (month) { %>
+        <div class="chart-col">
+          <div class="chart-plot"><div class="chart-bar" data-height="<%= month.height %>" title="<%= month.label %> <%= formatMoney(month.total) %>"></div></div>
+          <span class="muted"><%= month.label %></span>
+        </div>
+      <% }) %>
+    </div>
+  </article>
+  <article class="card">
+    <h2>Recent payments</h2>
+    <% if (!payments.length) { %><p class="empty">Payments you record will show up here.</p><% } %>
+    <div class="feed">
+      <% payments.forEach(function (payment) { %>
+        <a href="/admin/invoices/<%= payment.id %>">
+          <span><strong><%= payment.number %></strong><br><span class="muted"><%= formatDate(payment.paid_on) %> · <%= methodLabel(payment.method) %></span></span>
+          <strong><%= formatMoney(payment.amount_cents) %></strong>
+        </a>
+      <% }) %>
+    </div>
+  </article>
+</section>
+<article class="card block">
+  <h2>Recent activity</h2>
+  <% if (!activity.length) { %><p class="empty">Activity starts when you add a customer or save a document.</p><% } %>
+  <% const activityLabel = {
+    'payment.record': 'Payment recorded',
+    'payment.refund': 'Refund recorded',
+    'invoice.send': 'Invoice sent',
+    'estimate.send': 'Estimate sent',
+    'estimate.convert': 'Estimate turned into an invoice',
+    'estimate.accept': 'Estimate accepted',
+    'estimate.decline': 'Estimate declined',
+    'estimate.create': 'Estimate saved',
+    'estimate.duplicate': 'Estimate duplicated',
+    'invoice.create': 'Invoice saved',
+    'invoice.void': 'Invoice voided',
+    'customer.create': 'Customer added',
+    'customer.update': 'Customer updated',
+    'customer.archive': 'Customer archived',
+    'service.create': 'Service saved',
+    'service.update': 'Service updated',
+    'settings.update': 'Settings saved',
+    'import.commit': 'Records imported'
+  }; %>
+  <ul class="feed">
+    <% activity.forEach(function (row) { %>
+      <li><span><%= activityLabel[row.action] || row.action %></span><span class="muted"><%= formatWhen(row.created_at, settings.timezone) %></span></li>
+    <% }) %>
+  </ul>
+</article>
+<%- include('partials/close') %>

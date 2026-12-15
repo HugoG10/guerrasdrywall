@@ -1,0 +1,67 @@
+<%- include('partials/open') %>
+<div class="page-head">
+  <div>
+    <h1>Import and export</h1>
+    <p class="muted">Export from Wave as CSV, then bring customers, invoices, and payments in here. No ongoing Wave connection.</p>
+  </div>
+</div>
+<% if (error) { %><div class="toast toast-error" role="alert"><%= error %></div><% } %>
+<% if (step === 'upload') { %>
+  <form class="card stack" method="post" action="/admin/import/upload" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label>What is in the file
+      <select name="type">
+        <option value="customers">Customers</option>
+        <option value="invoices">Invoices</option>
+        <option value="payments">Payments</option>
+      </select>
+    </label>
+    <label>CSV file <input type="file" name="file" accept=".csv,text/csv" required></label>
+    <p class="muted">Import customers first. An invoice row becomes one historical line for the total. If the invoice file includes amount paid, a payment is created. Do not import those same payments again. Up to 5,000 rows. The whole file is skipped if any row has an error. Duplicates are skipped.</p>
+    <button class="btn" type="submit">Upload</button>
+  </form>
+  <article class="card" style="margin-top:1rem">
+    <h2>Export your records</h2>
+    <p><a href="/admin/import/export.json">Full JSON backup</a></p>
+    <p><a href="/admin/import/export.csv?type=customers">Customers CSV</a> · <a href="/admin/import/export.csv?type=invoices">Invoices CSV</a> · <a href="/admin/import/export.csv?type=payments">Payments CSV</a></p>
+    <p class="muted">JSON does not include uploaded files or password hashes. Keep a copy of the uploads folder with the database dump. See the README for restore steps.</p>
+  </article>
+<% } %>
+<% if (step === 'map') { %>
+  <% const fields = {
+    customers: ['first_name','last_name','full_name','company','email','phone','billing_line1','billing_city','billing_state','billing_postal','notes'],
+    invoices: ['number','customer_email','customer_name','invoice_date','due_date','total','amount_paid','status','project','notes'],
+    payments: ['invoice_number','amount','paid_on','method','reference','notes']
+  }[job.type]; %>
+  <form class="card stack" method="post" action="/admin/import/preview">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <p>Match each field to a column in <strong><%= job.type %></strong>. Leave a field blank if the file does not have it.</p>
+    <% fields.forEach(function (field) { %>
+      <label><%= field %>
+        <select name="map_<%= field %>">
+          <option value="">Skip</option>
+          <% job.headers.forEach(function (header) { %><option value="<%= header %>"><%= header %></option><% }) %>
+        </select>
+      </label>
+    <% }) %>
+    <button class="btn" type="submit">Preview</button>
+  </form>
+<% } %>
+<% if (step === 'preview') { %>
+  <article class="card">
+    <p><%= plan.creates.length %> to import. <%= plan.duplicates.length %> duplicates to skip. <%= plan.errors.length %> errors.</p>
+    <% if (plan.errors.length) { %>
+      <ul><% plan.errors.forEach(function (row) { %><li>Line <%= row.line %>: <%= row.message %></li><% }) %></ul>
+    <% } %>
+    <% if (plan.duplicates.length) { %>
+      <ul><% plan.duplicates.slice(0, 20).forEach(function (row) { %><li>Line <%= row.line %>: <%= row.message %></li><% }) %></ul>
+    <% } %>
+    <% if (!plan.errors.length) { %>
+      <form method="post" action="/admin/import/commit">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="btn" type="submit">Import <%= plan.creates.length %> rows</button>
+      </form>
+    <% } %>
+  </article>
+<% } %>
+<%- include('partials/close') %>

@@ -1,0 +1,25 @@
+<%- include('../partials/open') %>
+<% const price = service.unit_price != null ? service.unit_price : (service.unit_price_cents == null ? '' : (service.unit_price_cents / 100).toFixed(2)); %>
+<% const taxable = service.taxable === true || service.taxable === 'on'; %>
+<div class="page-head"><h1><%= title %></h1></div>
+<% if (error) { %><div class="toast toast-error" role="alert"><%= error %></div><% } %>
+<form class="card stack" method="post" action="<%= service.id ? '/admin/services/' + service.id : '/admin/services' %>">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <label>Name <input name="name" required value="<%= service.name || '' %>"></label>
+  <label>Description <textarea name="description"><%= service.description || '' %></textarea></label>
+  <div class="fields">
+    <label>Unit
+      <select name="unit">
+        <% units.forEach(function (unit) { %>
+          <option value="<%= unit %>" <%= (service.unit || 'sq_ft') === unit ? 'selected' : '' %>><%= unitLabels[unit] %></option>
+        <% }) %>
+      </select>
+    </label>
+    <label>Price, optional <input name="unit_price" inputmode="decimal" placeholder="Leave blank" value="<%= price %>"></label>
+    <label>Sort order <input name="sort_order" inputmode="numeric" value="<%= service.sort_order || 0 %>"></label>
+    <label class="check"><input type="checkbox" name="taxable" <%= taxable ? 'checked' : '' %>> Taxable by default</label>
+  </div>
+  <p class="muted">Leave the price blank if you price each job. Saved documents keep the price they were given, even if you change this later.</p>
+  <button class="btn" type="submit">Save service</button>
+</form>
+<%- include('../partials/close') %>

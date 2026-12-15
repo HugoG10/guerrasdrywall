@@ -1,0 +1,33 @@
+{
+  "name": "guerras-drywall-admin",
+  "private": true,
+  "description": "Estimates, invoices, and payments for Guerras Drywall Inc.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "migrate": "node src/db/migrate.js",
+    "create-admin": "node src/cli/create-admin.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "connect-pg-simple": "^10.0.0",
+    "csv-parse": "^7.0.3",
+    "csv-stringify": "^6.5.2",
+    "decimal.js": "^10.5.0",
+    "dotenv": "^16.6.1",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "express-session": "^1.18.1",
+    "helmet": "^8.1.0",
+    "luxon": "^3.6.1",
+    "multer": "^2.0.2",
+    "nodemailer": "^10.6.7",
+    "pdfkit": "^0.17.1",
+    "pg": "^8.16.0"
+  }
+}

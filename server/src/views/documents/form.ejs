@@ -1,0 +1,125 @@
+<%- include('../partials/open') %>
+<div class="page-head">
+  <div>
+    <h1><%= title %></h1>
+    <p class="muted">The total on screen is a preview. The saved total is calculated on the server.</p>
+  </div>
+</div>
+<% if (error) { %><div class="toast toast-error" role="alert"><%= error %></div><% } %>
+<% if (!customers.length) { %>
+  <div class="banner">Add a customer before you can save this <%= kind %>.</div>
+<% } %>
+<noscript><div class="banner">The line-item editor needs JavaScript. Enable it to add, reorder, and price lines.</div></noscript>
+<form class="stack" method="post" action="<%= form.id ? '/admin/' + kind + 's/' + form.id : '/admin/' + kind + 's' %>">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <% if (form.idempotency_key) { %><input type="hidden" name="idempotency_key" value="<%= form.idempotency_key %>"><% } %>
+  <input type="hidden" name="items_json" id="items-json" value="[]">
+  <input type="hidden" name="schedule_json" id="schedule-json" value="[]">
+  <div class="card fields">
+    <label>Customer
+      <select name="customer_id" id="customer_id" required>
+        <option value="">Choose a customer</option>
+        <% customers.forEach(function (row) { %>
+          <option value="<%= row.id %>" <%= String(form.customer_id || '') === String(row.id) ? 'selected' : '' %>><%= customerName(row) %></option>
+        <% }) %>
+      </select>
+    </label>
+    <label>Job site
+      <select name="job_site_id" id="job_site_id">
+        <option value="">Billing address</option>
+        <% jobSites.forEach(function (site) { %>
+          <option value="<%= site.id %>" <%= String(form.job_site_id || '') === String(site.id) ? 'selected' : '' %>><%= site.label || site.line1 %></option>
+        <% }) %>
+      </select>
+    </label>
+    <label class="full">Project name <input name="project_name" value="<%= form.project_name || '' %>"></label>
+    <% if (kind === 'estimate') { %>
+      <label>Estimate date <input type="date" name="estimate_date" required value="<%= form.estimate_date || '' %>"></label>
+      <label>Expiration date <input type="date" name="expiration_date" value="<%= form.expiration_date || '' %>"></label>
+    <% } else { %>
+      <label>Invoice date <input type="date" name="invoice_date" required value="<%= form.invoice_date || '' %>"></label>
+      <label>Due date <input type="date" name="due_date" value="<%= form.due_date || '' %>"></label>
+      <label>Billing type
+        <select name="billing_type">
+          <% billingTypes.forEach(function (type) { %>
+            <option value="<%= type %>" <%= (form.billing_type || 'standard') === type ? 'selected' : '' %>><%= billingLabels[type] %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label>Related estimate
+        <select name="estimate_id" id="estimate_id">
+          <option value="">None</option>
+          <% relatedEstimates.forEach(function (row) { %>
+            <option value="<%= row.id %>" <%= String(form.estimate_id || '') === String(row.id) ? 'selected' : '' %>><%= row.number %> <%= row.project_name || '' %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label>Related invoice
+        <select name="parent_invoice_id" id="parent_invoice_id">
+          <option value="">None</option>
+          <% relatedInvoices.forEach(function (row) { %>
+            <option value="<%= row.id %>" <%= String(form.parent_invoice_id || '') === String(row.id) ? 'selected' : '' %>><%= row.number %></option>
+          <% }) %>
+        </select>
+      </label>
+    <% } %>
+  </div>
+  <div class="card" data-line-editor>
+    <div class="actions">
+      <label>Saved service
+        <select id="service-picker">
+          <option value="">Choose</option>
+          <% services.forEach(function (service) { %><option value="<%= service.id %>"><%= service.name %></option><% }) %>
+        </select>
+      </label>
+      <button class="btn secondary" id="add-service" type="button">Insert service</button>
+      <button class="btn ghost" id="add-line" type="button">Add line</button>
+      <button class="btn ghost" id="add-deduction" type="button">Add deduction</button>
+    </div>
+    <p class="muted">A deduction is a pre-tax amount already billed on another invoice. It reduces this total. It does not rewrite those invoices. Labor and material costs stay on this screen and are left off the customer PDF.</p>
+    <div class="table-wrap">
+      <table class="editor-table">
+        <thead><tr><th>Description</th><th>Qty</th><th>Unit</th><th>Price</th><th>Amount</th><th>Tax</th><th>Your costs</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="preview-total"><span>Preview subtotal</span><strong id="draft-total">$0.00</strong></p>
+  </div>
+  <% if (kind === 'estimate') { %>
+    <div class="card" data-schedule>
+      <h2>Payment schedule</h2>
+      <p class="muted">Optional. Use a percent or a dollar amount on each row, not both.</p>
+      <table>
+        <thead><tr><th>Label</th><th>Percent</th><th>Amount</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <button class="btn ghost" id="add-schedule" type="button">Add schedule row</button>
+    </div>
+  <% } %>
+  <div class="card fields">
+    <label>Discount
+      <select name="discount_type">
+        <option value="none" <%= form.discount_type === 'none' ? 'selected' : '' %>>None</option>
+        <option value="percent" <%= form.discount_type === 'percent' ? 'selected' : '' %>>Percent</option>
+        <option value="fixed" <%= form.discount_type === 'fixed' ? 'selected' : '' %>>Fixed amount</option>
+      </select>
+    </label>
+    <label>Discount percent <input name="discount_percent" inputmode="decimal" value="<%= form.discount_percent || '' %>"></label>
+    <label>Discount amount <input name="discount_amount" inputmode="decimal" value="<%= form.discount_amount || '' %>"></label>
+    <label><%= settings.tax_label || 'Tax' %> percent <input name="tax_percent" inputmode="decimal" placeholder="Leave blank for no tax" value="<%= form.tax_percent || '' %>"></label>
+    <% if (kind === 'estimate') { %>
+      <label class="full">Scope of work <textarea name="scope_of_work"><%= form.scope_of_work || '' %></textarea></label>
+    <% } else { %>
+      <label class="full">Project description <textarea name="description"><%= form.description || '' %></textarea></label>
+      <label class="full">Payment instructions <textarea name="payment_instructions"><%= form.payment_instructions || '' %></textarea></label>
+    <% } %>
+    <label class="full">Customer notes <textarea name="customer_notes"><%= form.customer_notes || '' %></textarea></label>
+    <label class="full">Internal notes <textarea name="internal_notes"><%= form.internal_notes || '' %></textarea></label>
+    <label class="full">Terms <textarea name="terms"><%= form.terms || '' %></textarea></label>
+  </div>
+  <button class="btn" type="submit">Save <%= kind %></button>
+</form>
+<script type="application/json" id="catalog-data"><%- catalogJson %></script>
+<script type="application/json" id="items-data"><%- itemsJson %></script>
+<script type="application/json" id="schedule-data"><%- scheduleJson %></script>
+<%- include('../partials/close') %>

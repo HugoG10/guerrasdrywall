@@ -1,0 +1,13 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: gdi
+      POSTGRES_PASSWORD: gdi
+      POSTGRES_DB: gdi
+    ports:
+      - "5432:5432"
+    volumes:
+      - gdi_pg:/var/lib/postgresql/data
+volumes:
+  gdi_pg:

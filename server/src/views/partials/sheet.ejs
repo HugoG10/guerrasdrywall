@@ -1,0 +1,85 @@
+<% const snap = doc.customer_snapshot || {}; %>
+<% const person = [snap.firstName, snap.lastName].filter(Boolean).join(' '); %>
+<article class="doc-sheet">
+  <div class="doc-top">
+    <div>
+      <h2><%= kind === 'estimate' ? 'Estimate' : 'Invoice' %> <%= doc.number %></h2>
+      <p><%= settings.company_name %><% if (settings.license_number) { %> · License <%= settings.license_number %><% } %></p>
+      <p class="muted"><%= settings.phone %> · <%= settings.email %></p>
+    </div>
+    <p class="pill pill-<%= typeof effectiveStatus !== 'undefined' ? effectiveStatus : doc.status %>"><%= kind === 'estimate' ? estimateLabel(typeof effectiveStatus !== 'undefined' ? effectiveStatus : doc.status) : invoiceLabel(typeof effectiveStatus !== 'undefined' ? effectiveStatus : doc.status) %></p>
+  </div>
+  <% if (doc.project_name) { %><p><strong>Project.</strong> <%= doc.project_name %></p><% } %>
+  <% if (kind === 'invoice' && doc.billing_type && doc.billing_type !== 'standard') { %><p><strong>Billing.</strong> <%= billingLabel(doc.billing_type) %></p><% } %>
+  <div class="fields">
+    <div>
+      <h3>Bill to</h3>
+      <p><%= person || snap.company || 'Customer' %><% if (snap.company && person) { %><br><%= snap.company %><% } %></p>
+      <% addressLines(snap.billing).forEach(function (line) { %><p><%= line %></p><% }) %>
+    </div>
+    <div>
+      <h3>Job site</h3>
+      <% if (snap.jobSite) { %>
+        <% if (snap.jobSite.label) { %><p><%= snap.jobSite.label %></p><% } %>
+        <% addressLines(snap.jobSite).forEach(function (line) { %><p><%= line %></p><% }) %>
+      <% } else { %><p class="muted">Same as billing address</p><% } %>
+    </div>
+  </div>
+  <p>
+    <% if (kind === 'estimate') { %>
+      Date <%= formatDate(doc.estimate_date) %><% if (doc.expiration_date) { %> · Expires <%= formatDate(doc.expiration_date) %><% } %>
+    <% } else { %>
+      Date <%= formatDate(doc.invoice_date) %><% if (doc.due_date) { %> · Due <%= formatDate(doc.due_date) %><% } %>
+    <% } %>
+  </p>
+  <% if (kind === 'estimate' && doc.scope_of_work) { %><h3>Scope of work</h3><p><%= doc.scope_of_work %></p><% } %>
+  <% if (kind === 'invoice' && doc.description) { %><h3>Description</h3><p><%= doc.description %></p><% } %>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Description</th><th>Qty</th><th>Unit</th><th>Rate</th><th>Amount</th></tr></thead>
+      <tbody>
+        <% items.forEach(function (item) { %>
+          <tr>
+            <td><%= item.name %><% if (item.description) { %><br><span class="muted"><%= item.description %></span><% } %></td>
+            <td><%= formatQty(item.quantity) %></td>
+            <td><%= unitLabel(item.unit) %></td>
+            <td class="money"><%= formatMoney(item.unit_price_cents, doc.currency) %></td>
+            <td class="money"><%= formatMoney(item.line_total_cents, doc.currency) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <div class="totals">
+    <div><span>Subtotal</span><strong><%= formatMoney(doc.subtotal_cents, doc.currency) %></strong></div>
+    <% if (doc.discount_cents) { %><div><span>Discount</span><strong><%= formatMoney(doc.discount_cents, doc.currency) %></strong></div><% } %>
+    <% if (doc.tax_cents) { %><div><span><%= settings.tax_label || 'Tax' %></span><strong><%= formatMoney(doc.tax_cents, doc.currency) %></strong></div><% } %>
+    <div><span>Total</span><strong><%= formatMoney(doc.total_cents, doc.currency) %></strong></div>
+    <% if (kind === 'invoice') { %>
+      <div><span>Paid</span><strong><%= formatMoney(doc.amount_paid_cents, doc.currency) %></strong></div>
+      <div><span>Balance</span><strong><%= formatMoney(doc.balance_cents, doc.currency) %></strong></div>
+    <% } %>
+  </div>
+  <% if (schedule && schedule.length) { %>
+    <h3>Payment schedule</h3>
+    <ul>
+      <% schedule.forEach(function (row) { %>
+        <li><%= row.label %><% if (row.percent_bps) { %> · <%= (row.percent_bps / 100) %>%<% } %><% if (row.amount_cents) { %> · <%= formatMoney(row.amount_cents, doc.currency) %><% } %></li>
+      <% }) %>
+    </ul>
+  <% } %>
+  <% if (kind === 'invoice' && payments && payments.length) { %>
+    <h3>Payments</h3>
+    <ul>
+      <% payments.forEach(function (payment) { %>
+        <li><%= formatDate(payment.paid_on) %> · <%= methodLabel(payment.method) %> · <%= formatMoney(payment.amount_cents, doc.currency) %></li>
+      <% }) %>
+    </ul>
+  <% } %>
+  <% if (doc.customer_notes) { %><h3>Notes</h3><p><%= doc.customer_notes %></p><% } %>
+  <% if (kind === 'invoice' && doc.payment_instructions) { %><h3>Payment instructions</h3><p><%= doc.payment_instructions %></p><% } %>
+  <% if (doc.terms) { %><h3>Terms</h3><p><%= doc.terms %></p><% } %>
+  <% if (kind === 'estimate') { %>
+    <p class="muted">Accepting this estimate is an acknowledgment of the price and scope. It is not a construction contract.</p>
+  <% } %>
+</article>
